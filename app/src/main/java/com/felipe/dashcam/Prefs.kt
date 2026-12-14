@@ -35,10 +35,6 @@ class Prefs(ctx: Context) {
         get() = p.getInt("sens", 1)
         set(v) = p.edit().putInt("sens", v).apply()
 
-    /** Pausar al desconectar el cargador y seguir al conectarlo. */
-    var chargerAuto: Boolean
-        get() = p.getBoolean("charger", true)
-        set(v) = p.edit().putBoolean("charger", v).apply()
 
     /** Fuerza (en g) que cuenta como choque. */
     val gThreshold: Float

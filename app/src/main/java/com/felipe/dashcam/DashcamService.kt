@@ -69,7 +69,6 @@ class DashcamService : LifecycleService(), SensorEventListener {
     private val saved = HashSet<String>()
     private var lastImpact = 0L
     private var lockUntil = 0L
-    private var pauseTask: Runnable? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var sensorOn = false
     private val clock = SimpleDateFormat("HH:mm", Locale.US)
@@ -114,11 +113,9 @@ class DashcamService : LifecycleService(), SensorEventListener {
         super.onCreate()
         prefs = Prefs(this)
         createChannel()
-        val f = IntentFilter().apply {
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
-        }
-        ContextCompat.registerReceiver(this, power, f, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            this, battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -156,7 +153,7 @@ class DashcamService : LifecycleService(), SensorEventListener {
         handler.removeCallbacksAndMessages(null)
         stopSensor()
         releaseWake()
-        try { unregisterReceiver(power) } catch (_: Throwable) {}
+        try { unregisterReceiver(battery) } catch (_: Throwable) {}
         try { provider?.unbindAll() } catch (_: Throwable) {}
         io.shutdown()
         super.onDestroy()
@@ -319,27 +316,20 @@ class DashcamService : LifecycleService(), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
-    // ---------- cargador ----------
+    // ---------- batería ----------
+    // Graba sin pausa hasta que la detengas. Solo si la batería llega al 2 % sin cargador
+    // cierra el clip correctamente, para que el último video no quede dañado al apagarse.
 
-    private val power = object : BroadcastReceiver() {
+    private val battery = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (!running || !prefs.chargerAuto) return
-            when (i.action) {
-                Intent.ACTION_POWER_DISCONNECTED -> if (recording) {
-                    val t = Runnable {
-                        stopRecording()
-                        setStatus("En pausa: conecta el cargador para seguir grabando")
-                    }
-                    pauseTask = t
-                    handler.postDelayed(t, 60_000)
-                    setStatus("Cargador desconectado: pausa en 1 minuto")
-                }
-                Intent.ACTION_POWER_CONNECTED -> {
-                    pauseTask?.let { handler.removeCallbacks(it) }
-                    pauseTask = null
-                    if (!recording) startRecording()
-                    else setStatus(if (dual) "Grabando camino + cabina" else "Grabando camino (cámara trasera)")
-                }
+            val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+            val plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+            if (level < 0 || scale <= 0) return
+            val pct = level * 100 / scale
+            if (running && recording && !plugged && pct <= 2) {
+                setStatus("Batería al $pct %: grabación cerrada para no perder el último clip")
+                stopEverything()
             }
         }
     }

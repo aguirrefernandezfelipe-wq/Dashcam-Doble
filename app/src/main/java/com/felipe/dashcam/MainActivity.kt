@@ -260,8 +260,7 @@ class MainActivity : ComponentActivity() {
             "Grabar cabina (cámara frontal): ${if (prefs.useFront) "Sí" else "No"}",
             "Calidad (solo cámara trasera): ${if (prefs.fullHd) "1080p" else "720p"}",
             "Grabar audio: ${if (prefs.audio) "Sí" else "No"}",
-            "Sensibilidad a choques: ${arrayOf("Baja", "Media", "Alta")[prefs.sensitivity]}",
-            "Pausar sin cargador: ${if (prefs.chargerAuto) "Sí" else "No"}"
+            "Sensibilidad a choques: ${arrayOf("Baja", "Media", "Alta")[prefs.sensitivity]}"
         )
         AlertDialog.Builder(this)
             .setTitle("Ajustes (se aplican al iniciar)")
@@ -281,9 +280,8 @@ class MainActivity : ComponentActivity() {
                     }
                     5 -> pick("Sensibilidad a choques", arrayOf("Baja (solo golpes fuertes)", "Media", "Alta (detecta golpes suaves)"),
                         prefs.sensitivity) { prefs.sensitivity = it }
-                    6 -> prefs.chargerAuto = !prefs.chargerAuto
                 }
-                if (which in listOf(2, 3, 4, 6)) showSettings()
+                if (which in listOf(2, 3, 4)) showSettings()
             }
             .setNegativeButton("Cerrar", null)
             .show()

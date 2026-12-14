@@ -7,7 +7,7 @@ App Android para usar un teléfono viejo como dashcam.
 - Sigue grabando con la pantalla apagada.
 - Detecta choques con el acelerómetro y guarda ese clip (y el anterior) en Galería > Películas > Dashcam.
 - Botón "Guardar clip" en la app y en la notificación.
-- Pausa sola al desconectar el cargador y sigue al conectarlo.
+- Graba sin pausa hasta que la detengas; con batería al 2 % cierra el clip para no perderlo.
 
 ## Descargar
 Ve a **Releases** y baja `DashcamDoble.apk`. Cada cambio en `main` genera una versión nueva automáticamente.
