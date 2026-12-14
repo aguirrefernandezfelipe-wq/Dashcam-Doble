@@ -180,7 +180,7 @@ class DashcamService : LifecycleService(), SensorEventListener {
         cams.clear()
         dual = false
 
-        if (prefs.useFront && supportsDual(p)) {
+        if (prefs.cameraMode == 2 && supportsDual(p)) {
             try {
                 val road = makeCapture(Quality.HD)
                 val cabin = makeCapture(Quality.SD)
@@ -205,9 +205,14 @@ class DashcamService : LifecycleService(), SensorEventListener {
             }
         }
         if (!dual) {
-            val road = makeCapture(if (prefs.fullHd) Quality.FHD else Quality.HD)
-            p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, road)
-            cams += CamChannel("CAMINO", road, prefs.audio)
+            val cap = makeCapture(if (prefs.fullHd) Quality.FHD else Quality.HD)
+            if (prefs.cameraMode == 1) {
+                p.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, cap)
+                cams += CamChannel("CABINA", cap, prefs.audio)
+            } else {
+                p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, cap)
+                cams += CamChannel("CAMINO", cap, prefs.audio)
+            }
         }
     }
 
@@ -229,7 +234,13 @@ class DashcamService : LifecycleService(), SensorEventListener {
         cams.forEach { it.start() }
         handler.removeCallbacks(rotate)
         handler.postDelayed(rotate, prefs.segmentMin * 60_000L)
-        setStatus(if (dual) "Grabando camino + cabina" else "Grabando camino (cámara trasera)")
+        setStatus(
+            when {
+                dual -> "Grabando camino + cabina"
+                cams.first().tag == "CABINA" -> "Grabando cabina (cámara frontal)"
+                else -> "Grabando camino (cámara trasera)"
+            }
+        )
     }
 
     private fun stopRecording() {

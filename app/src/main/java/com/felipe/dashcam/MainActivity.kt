@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        showFront = prefs.cameraMode == 1
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(buildUi())
         askPermissions()
@@ -120,7 +121,7 @@ class MainActivity : ComponentActivity() {
         frame.addView(recInfo)
         root.addView(frame)
 
-        camBtn = button("Ver cámara de cabina", Color.parseColor("#374151")) {
+        camBtn = button(if (showFront) "Ver cámara del camino" else "Ver cámara de cabina", Color.parseColor("#374151")) {
             showFront = !showFront
             camBtn.text = if (showFront) "Ver cámara del camino" else "Ver cámara de cabina"
             bindPreview()
@@ -164,8 +165,9 @@ class MainActivity : ComponentActivity() {
     private fun refresh() {
         val rec = DashcamService.running
         statusTv.text = DashcamService.status +
-            if (rec && !DashcamService.dual && prefs.useFront && DashcamService.recording)
-                "\nEste teléfono no permite usar las dos cámaras a la vez: se graba solo el camino."
+            if (rec && !DashcamService.dual && prefs.cameraMode == 2 && DashcamService.recording)
+                "\nEste teléfono no permite usar las dos cámaras a la vez: se graba solo el camino.\n" +
+                    "En Ajustes puedes elegir grabar la cabina en su lugar."
             else ""
         mainBtn.text = if (rec) "■ DETENER" else "● INICIAR GRABACIÓN"
         mainBtn.setBackgroundColor(Color.parseColor(if (rec) "#374151" else "#DC2626"))
@@ -253,12 +255,18 @@ class MainActivity : ComponentActivity() {
 
     // ---------- ajustes ----------
 
+    private val camNames = arrayOf(
+        "Camino (cámara trasera)",
+        "Cabina (cámara frontal)",
+        "Ambas (solo si el teléfono lo permite)"
+    )
+
     private fun showSettings() {
         val items = arrayOf(
             "Duración de cada clip: ${prefs.segmentMin} min",
             "Espacio máximo: ${prefs.limitGb} GB",
-            "Grabar cabina (cámara frontal): ${if (prefs.useFront) "Sí" else "No"}",
-            "Calidad (solo cámara trasera): ${if (prefs.fullHd) "1080p" else "720p"}",
+            "Cámara a grabar: ${camNames[prefs.cameraMode]}",
+            "Calidad: ${if (prefs.fullHd) "1080p" else "720p"}",
             "Grabar audio: ${if (prefs.audio) "Sí" else "No"}",
             "Sensibilidad a choques: ${arrayOf("Baja", "Media", "Alta")[prefs.sensitivity]}"
         )
@@ -270,7 +278,12 @@ class MainActivity : ComponentActivity() {
                         listOf(1, 2, 3, 5).indexOf(prefs.segmentMin)) { prefs.segmentMin = listOf(1, 2, 3, 5)[it] }
                     1 -> pick("Espacio máximo", arrayOf("2 GB", "4 GB", "6 GB", "8 GB", "12 GB", "16 GB"),
                         listOf(2, 4, 6, 8, 12, 16).indexOf(prefs.limitGb)) { prefs.limitGb = listOf(2, 4, 6, 8, 12, 16)[it] }
-                    2 -> prefs.useFront = !prefs.useFront
+                    2 -> pick("Cámara a grabar", camNames, prefs.cameraMode) {
+                        prefs.cameraMode = it
+                        showFront = it == 1
+                        camBtn.text = if (showFront) "Ver cámara del camino" else "Ver cámara de cabina"
+                        bindPreview()
+                    }
                     3 -> prefs.fullHd = !prefs.fullHd
                     4 -> {
                         prefs.audio = !prefs.audio
@@ -281,7 +294,7 @@ class MainActivity : ComponentActivity() {
                     5 -> pick("Sensibilidad a choques", arrayOf("Baja (solo golpes fuertes)", "Media", "Alta (detecta golpes suaves)"),
                         prefs.sensitivity) { prefs.sensitivity = it }
                 }
-                if (which in listOf(2, 3, 4)) showSettings()
+                if (which in listOf(3, 4)) showSettings()
             }
             .setNegativeButton("Cerrar", null)
             .show()

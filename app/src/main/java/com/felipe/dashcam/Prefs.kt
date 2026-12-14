@@ -20,10 +20,10 @@ class Prefs(ctx: Context) {
         get() = p.getBoolean("audio", false)
         set(v) = p.edit().putBoolean("audio", v).apply()
 
-    /** Intentar grabar también la cabina (cámara frontal). */
-    var useFront: Boolean
-        get() = p.getBoolean("front", true)
-        set(v) = p.edit().putBoolean("front", v).apply()
+    /** Cámara a grabar: 0 = camino (trasera), 1 = cabina (frontal), 2 = ambas si el teléfono lo permite. */
+    var cameraMode: Int
+        get() = p.getInt("cammode", 0)
+        set(v) = p.edit().putInt("cammode", v).apply()
 
     /** 1080p en vez de 720p (solo cuando se graba una cámara). */
     var fullHd: Boolean

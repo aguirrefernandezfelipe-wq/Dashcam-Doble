@@ -11,8 +11,8 @@ android {
         applicationId = "com.felipe.dashcam"
         minSdk = 28
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
     signingConfigs {
         // Firma fija (clave de uso personal) para que cada versión se instale encima de la anterior
