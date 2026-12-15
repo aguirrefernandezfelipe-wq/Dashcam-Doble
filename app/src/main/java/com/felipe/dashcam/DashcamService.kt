@@ -59,6 +59,7 @@ class DashcamService : LifecycleService(), SensorEventListener {
         @Volatile var recording = false
         @Volatile var dual = false
         @Volatile var status = "Detenida"
+        @Volatile var recStart = 0L
     }
 
     private lateinit var prefs: Prefs
@@ -229,6 +230,7 @@ class DashcamService : LifecycleService(), SensorEventListener {
     private fun startRecording() {
         if (recording || cams.isEmpty()) return
         recording = true
+        recStart = System.currentTimeMillis()
         acquireWake()
         startSensor()
         cams.forEach { it.start() }
@@ -245,6 +247,7 @@ class DashcamService : LifecycleService(), SensorEventListener {
 
     private fun stopRecording() {
         recording = false
+        recStart = 0L
         handler.removeCallbacks(rotate)
         cams.forEach { it.stop(false) }
         stopSensor()

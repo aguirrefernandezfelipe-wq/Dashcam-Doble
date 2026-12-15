@@ -26,16 +26,28 @@ class ClipsActivity : ComponentActivity() {
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B0F17"))
+            setBackgroundColor(Color.BLACK)
             setPadding(pad, pad, pad, pad)
         }
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
         root.addView(TextView(this).apply {
-            text = "Grabaciones recientes\nToca para ver · Mantén presionado para guardar o borrar.\n" +
-                "Los clips guardados quedan en Galería > Dashcam."
-            setTextColor(Color.parseColor("#9CA3AF"))
-            setPadding(0, 0, 0, pad / 2)
+            text = "GRABACIONES"
+            setTextColor(Color.WHITE)
+            textSize = 22f
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
+            letterSpacing = 0.18f
         })
-        list = ListView(this)
+        root.addView(TextView(this).apply {
+            text = "Toca para ver · mantén presionado para guardar o borrar"
+            setTextColor(MainActivity.GRAY)
+            textSize = 13f
+            setPadding(0, pad / 4, 0, pad)
+        })
+        list = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(MainActivity.LINE)
+            dividerHeight = 1
+        }
         root.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
@@ -65,7 +77,18 @@ class ClipsActivity : ComponentActivity() {
         list.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
             override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup) =
                 super.getView(position, convertView, parent).also {
-                    (it as TextView).setTextColor(Color.WHITE)
+                    val tv = it as TextView
+                    val label = labels[position]
+                    val cut = label.indexOf(" · ")
+                    val span = android.text.SpannableString(label)
+                    if (cut > 0) span.setSpan(
+                        android.text.style.ForegroundColorSpan(
+                            if (label.startsWith("Cabina")) MainActivity.AMARILLO else MainActivity.FUCSIA
+                        ), 0, cut, 0
+                    )
+                    tv.text = span
+                    tv.setTextColor(Color.WHITE)
+                    tv.textSize = 15f
                 }
         }
         if (files.isEmpty()) Toast.makeText(this, "Aún no hay grabaciones", Toast.LENGTH_SHORT).show()
@@ -84,7 +107,7 @@ class ClipsActivity : ComponentActivity() {
     }
 
     private fun options(f: File) {
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(f.name)
             .setItems(arrayOf("Guardar en Galería", "Compartir", "Borrar")) { _, which ->
                 when (which) {
